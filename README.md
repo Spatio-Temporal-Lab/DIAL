@@ -43,8 +43,7 @@ running the benchmark scripts. See
 output files.
 
 The `data_set/` directory is reserved for experiment inputs and currently
-contains only a placeholder. The 28 dataset CSV files are pending and must be
-added before running the experiments.
+contains only a placeholder. 
 
 The dataset archive is not included. It must contain the 28 CSV files listed in
 [`config/overall_datasets.inc`](config/overall_datasets.inc), directly at the
