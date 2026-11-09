@@ -10,6 +10,7 @@
 #include "compressor/dial_ablation_compressors.h"
 #include "decompressor/dial_ablation_decompressors.h"
 #include "decompressor/dial_decompressor.h"
+#include "utils/dial_sample_offsets.h"
 
 namespace {
 
@@ -119,7 +120,8 @@ TEST(DIAL, ValidatedSampleCandidateAvoidsFullSearch) {
 TEST(DIAL, FailedSampleCandidateTriggersFullSearch) {
   std::vector<double> values(1024, 0.123456789012345);
   for (size_t k = 0; k < 64; ++k) {
-    const size_t sample_index = k * 16 + 8;
+    const size_t sample_index =
+        dial::PresetSampleIndex(0, k, 64, values.size());
     values[sample_index] = 0.0;
   }
 

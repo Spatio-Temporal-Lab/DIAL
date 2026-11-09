@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "utils/dial_bits.h"
+#include "utils/dial_sample_offsets.h"
 
 namespace {
 
@@ -781,11 +782,9 @@ void DIALCompressorCore<Policy>::Compress(const std::vector<double>& data) {
       const int sample_size =
           static_cast<int>(std::min<size_t>(sample_size_, len));
       for (int k = 0; k < sample_size; ++k) {
-        const size_t idx = std::min<size_t>(
-            len - 1,
-            static_cast<size_t>((static_cast<double>(k) + 0.5) *
-                                static_cast<double>(len) /
-                                static_cast<double>(sample_size)));
+        const size_t idx = dial::PresetSampleIndex(
+            processed / chunk_size_, static_cast<size_t>(k),
+            static_cast<size_t>(sample_size), len);
         const int d = DetectExactDecimalDigit(data[processed + idx]);
         ++sample_count;
         if (d >= 0 && d <= 15) {

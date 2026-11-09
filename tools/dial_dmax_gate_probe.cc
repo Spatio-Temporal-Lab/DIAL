@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "utils/dial_bits.h"
+#include "utils/dial_sample_offsets.h"
 
 namespace {
 
@@ -303,18 +304,16 @@ FullChunk AnalyzeFullChunk(const std::vector<double>& data, size_t start,
 }
 
 SampleStats AnalyzeSample(const std::vector<double>& data, size_t start,
-                          size_t len, int sample_size, int prev_best,
-                          int prev_max) {
+                          size_t len, int chunk_id, int sample_size,
+                          int prev_best, int prev_max) {
   SampleStats sample;
   auto t0 = std::chrono::steady_clock::now();
 
   const int wanted = std::max(1, sample_size);
   for (int k = 0; k < wanted; ++k) {
-    const size_t idx = std::min<size_t>(
-        len - 1,
-        static_cast<size_t>((static_cast<double>(k) + 0.5) *
-                            static_cast<double>(len) /
-                            static_cast<double>(wanted)));
+    const size_t idx = dial::PresetSampleIndex(
+        static_cast<size_t>(chunk_id), static_cast<size_t>(k),
+        static_cast<size_t>(wanted), len);
     const int exact_d = ExactDigit(data[start + idx], &sample.get_decimal_calls,
                                    &sample.get_decimal_iterations,
                                    &sample.integer_fast_path,
@@ -431,7 +430,7 @@ struct GateResult {
 };
 
 GateResult DmaxGateSelect(const std::vector<double>& data, size_t start,
-                          size_t len, const FullChunk& oracle,
+                          size_t len, int chunk_id, const FullChunk& oracle,
                           int prev_best, int prev_max, int sample_size,
                           int over_max_threshold, bool enable_guard,
                           bool always_micro, bool range_micro,
@@ -452,8 +451,8 @@ GateResult DmaxGateSelect(const std::vector<double>& data, size_t start,
     return result;
   }
 
-  SampleStats sample =
-      AnalyzeSample(data, start, len, sample_size, prev_best, prev_max);
+  SampleStats sample = AnalyzeSample(data, start, len, chunk_id, sample_size,
+                                     prev_best, prev_max);
   result.sample_time_ns = sample.time_ns;
   result.sample_over_prev_max = sample.over_prev_max;
   result.sample_between_best_and_max = sample.between_best_and_max;
@@ -752,7 +751,7 @@ int main(int argc, char** argv) {
             opt.periodic_refresh > 0 &&
             (chunk_id % opt.periodic_refresh == 0);
         GateResult gate = DmaxGateSelect(
-            values, start, len, oracle, state_best, state_max,
+            values, start, len, chunk_id, oracle, state_best, state_max,
             opt.sample_size, opt.over_max_threshold, opt.enable_guard,
             opt.always_micro, opt.range_micro, force_full,
             opt.min_sample_margin_bpv, chunk_index_bits);
